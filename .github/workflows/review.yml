@@ -1,0 +1,73 @@
+name: PR Review — react-reviewer
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Instrucción adicional para el agente"
+        required: false
+        default: "Revisa el PR contra las convenciones React del cliente (R1–R8)."
+      agent:
+        description: "Agente a invocar"
+        required: false
+        default: "react-reviewer"
+      pr_number:
+        description: "Número del PR a revisar"
+        required: true
+
+jobs:
+  review:
+    runs-on: self-hosted
+    permissions:
+      pull-requests: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MCP RAG dependencies
+        run: pip install -r mcp/requirements.txt
+
+      - name: Build RAG index (skip if already exists)
+        run: |
+          if [ ! -d "mcp/chroma_db" ]; then
+            echo "Building RAG index from knowledge/..."
+            python mcp/index_knowledge.py --knowledge sandbox/knowledge --db mcp/chroma_db
+          else
+            echo "RAG index already exists, skipping rebuild."
+          fi
+
+      - name: Get PR diff
+        id: pr_diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr diff ${{ inputs.pr_number }} > /tmp/pr.diff
+          echo "Diff captured ($(wc -l < /tmp/pr.diff) lines)"
+
+      - name: Invoke agent and capture review
+        id: agent_review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python mcp/run_agent.py \
+            --agent ${{ inputs.agent }} \
+            --diff /tmp/pr.diff \
+            --prompt "${{ inputs.prompt }}" \
+            --db mcp/chroma_db \
+            --output /tmp/review.md
+
+      - name: Publish review comment on PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment ${{ inputs.pr_number }} --body-file /tmp/review.md
+          echo "Review published on PR #${{ inputs.pr_number }}"

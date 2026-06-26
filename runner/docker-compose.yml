@@ -1,0 +1,18 @@
+services:
+  github-runner:
+    build:
+      context: ..          # build context = raiz del repo
+      dockerfile: runner/Dockerfile
+    environment:
+      - RUNNER_TOKEN=${RUNNER_TOKEN}
+      - REPO_URL=https://github.com/automyxstudio/sofka-entrevista
+      - RUNNER_NAME=docker-runner
+      - LABELS=self-hosted,docker,Linux
+      - RUNNER_WORKDIR=/tmp/runner-work
+    volumes:
+      # Persiste el indice ChromaDB entre ejecuciones
+      - chroma_db:/tmp/runner-work/chroma_db
+    restart: unless-stopped
+
+volumes:
+  chroma_db:

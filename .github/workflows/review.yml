@@ -28,19 +28,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Install MCP RAG dependencies
-        run: pip install -r mcp/requirements.txt
+        run: pip3 install -r mcp/requirements.txt
 
       - name: Build RAG index (skip if already exists)
+        env:
+          CHROMA_DB: /tmp/chroma_db
         run: |
-          if [ ! -d "mcp/chroma_db" ]; then
+          if [ ! -d "$CHROMA_DB" ]; then
             echo "Building RAG index from knowledge/..."
-            python mcp/index_knowledge.py --knowledge sandbox/knowledge --db mcp/chroma_db
+            python3 mcp/index_knowledge.py --knowledge sandbox/knowledge --db $CHROMA_DB
           else
             echo "RAG index already exists, skipping rebuild."
           fi
@@ -57,12 +54,13 @@ jobs:
         id: agent_review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CHROMA_DB: /tmp/chroma_db
         run: |
-          python mcp/run_agent.py \
+          python3 mcp/run_agent.py \
             --agent ${{ inputs.agent }} \
             --diff /tmp/pr.diff \
             --prompt "${{ inputs.prompt }}" \
-            --db mcp/chroma_db \
+            --db $CHROMA_DB \
             --output /tmp/review.md
 
       - name: Publish review comment on PR

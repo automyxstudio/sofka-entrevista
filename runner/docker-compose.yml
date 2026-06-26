@@ -11,7 +11,7 @@ services:
       - RUNNER_WORKDIR=/tmp/runner-work
     volumes:
       # Persiste el indice ChromaDB entre ejecuciones
-      - chroma_db:/tmp/runner-work/chroma_db
+      - chroma_db:/tmp/chroma_db
     restart: unless-stopped
 
 volumes:

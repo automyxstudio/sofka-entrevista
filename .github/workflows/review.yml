@@ -31,15 +31,24 @@ jobs:
       - name: Install MCP RAG dependencies
         run: pip3 install -r mcp/requirements.txt
 
-      - name: Build RAG index (skip if already exists)
+      - name: Build RAG index (skip if collection exists)
         env:
           CHROMA_DB: /tmp/chroma_db
         run: |
-          if [ ! -d "$CHROMA_DB" ]; then
+          COLLECTION_EXISTS=$(python3 -c "
+          import chromadb, sys
+          try:
+            c = chromadb.PersistentClient(path='$CHROMA_DB')
+            c.get_collection('knowledge')
+            print('yes')
+          except Exception:
+            print('no')
+          " 2>/dev/null)
+          if [ "$COLLECTION_EXISTS" = "yes" ]; then
+            echo "RAG index already exists, skipping rebuild."
+          else
             echo "Building RAG index from knowledge/..."
             python3 mcp/index_knowledge.py --knowledge sandbox/knowledge --db $CHROMA_DB
-          else
-            echo "RAG index already exists, skipping rebuild."
           fi
 
       - name: Get PR diff

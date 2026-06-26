@@ -65,7 +65,7 @@ ADR.md                               # decisiones de arquitectura y costos
 
 ## Video demo
 
-[Enlace al video — corrida real del pipeline sobre el PR de sandbox]
+[Ver demo en Google Drive](https://drive.google.com/file/d/1uXe65W0L0wwVb-VZ9WWcJwXJbn7TFuWp/view)
 
 ## Supuestos
 

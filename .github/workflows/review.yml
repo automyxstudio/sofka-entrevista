@@ -31,25 +31,9 @@ jobs:
       - name: Install MCP RAG dependencies
         run: pip3 install -r mcp/requirements.txt
 
-      - name: Build RAG index (skip if collection exists)
-        env:
-          CHROMA_DB: /tmp/chroma_db
+      - name: Build RAG index
         run: |
-          COLLECTION_EXISTS=$(python3 -c "
-          import chromadb, sys
-          try:
-            c = chromadb.PersistentClient(path='$CHROMA_DB')
-            c.get_collection('knowledge')
-            print('yes')
-          except Exception:
-            print('no')
-          " 2>/dev/null)
-          if [ "$COLLECTION_EXISTS" = "yes" ]; then
-            echo "RAG index already exists, skipping rebuild."
-          else
-            echo "Building RAG index from knowledge/..."
-            python3 mcp/index_knowledge.py --knowledge sandbox/knowledge --db $CHROMA_DB
-          fi
+          python3 mcp/index_knowledge.py --knowledge sandbox/knowledge --db /tmp/chroma_db
 
       - name: Get PR diff
         id: pr_diff
@@ -63,13 +47,12 @@ jobs:
         id: agent_review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          CHROMA_DB: /tmp/chroma_db
         run: |
           python3 mcp/run_agent.py \
             --agent ${{ inputs.agent }} \
             --diff /tmp/pr.diff \
             --prompt "${{ inputs.prompt }}" \
-            --db $CHROMA_DB \
+            --db /tmp/chroma_db \
             --output /tmp/review.md
 
       - name: Publish review comment on PR
